@@ -106,69 +106,86 @@ img { display: block; max-width: 100%; height: auto; }
   color: rgba(241, 233, 207, 0.45);
 }
 
-/* ---------- Feature panels ---------- */
+/* ---------- Feature panels (Attila's artboards) ----------
+   Each panel is a 16:9 artboard: a background, a phone layer and the copy.
+   The stage covers the screen like object-fit: cover, and everything on it
+   is placed in % of the artboard, so the composition holds at any size. */
 
-.feature .inner {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 100%;
-  align-items: center;
-  column-gap: 32px;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 clamp(24px, 5vw, 64px);
+.feature .inner { position: relative; }
+.feature .bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
-.feature .copy { max-width: 470px; }
-.eyebrow {
-  font: 500 12px/1 ui-monospace, "SF Mono", Menlo, monospace;
-  letter-spacing: 0.14em;
-  color: var(--accent);
-  margin-bottom: 22px;
-  display: block;
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100vw, 100lvh * 16 / 9);
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
+  container-type: inline-size;
 }
+.stage picture { display: contents; }
+.stage .phone {
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  width: calc(var(--w) * 1%);
+  height: auto;
+}
+/* Phones 1 and 3 have no baked shadow, so they can move: they rise and
+   straighten as their panel slides in, then drift gently. */
+.stage .phone.move {
+  translate: 0 calc((1 - var(--in, 1)) * 30%);
+  rotate: calc((1 - var(--in, 1)) * 7deg);
+  animation: drift 8s ease-in-out infinite;
+}
+.f3 .stage .phone.move { rotate: calc((1 - var(--in, 1)) * -7deg); animation-delay: -4s; }
+@keyframes drift {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-1.6%) rotate(0.6deg); }
+}
+
+.copy {
+  position: absolute;
+  top: calc(var(--y) * 1%);
+  width: 26cqw;
+  opacity: calc(0.15 + 0.85 * var(--in, 1));
+  translate: 0 calc((1 - var(--in, 1)) * 3cqw);
+}
+.copy.left { left: calc(var(--x) * 1%); }
+.copy.center { left: calc(var(--x) * 1%); transform: translateX(-50%); text-align: center; }
+.copy.right { right: calc(100% - var(--x) * 1%); text-align: right; }
+.copy.right p, .copy.right small { margin-left: auto; }
+.copy.center p, .copy.center small { margin-left: auto; margin-right: auto; max-width: 14cqw; }
+
 .feature h2 {
   font-family: var(--serif);
   font-weight: 400;
-  font-size: clamp(46px, 6.2vw, 88px);
+  font-size: 4.1cqw;
   line-height: 0.92;
+  white-space: nowrap;
   text-transform: uppercase;
-  letter-spacing: -0.005em;
+  letter-spacing: 0.01em;
+  color: var(--cream);
 }
 .feature p {
-  margin-top: 24px;
-  font-size: clamp(17px, 1.6vw, 20px);
+  margin-top: 1.5cqw;
+  max-width: 17cqw;
+  font-size: max(13px, 1.15cqw);
+  line-height: 1.15;
   color: var(--cream-dim);
 }
 .feature small {
   display: block;
-  margin-top: 16px;
-  font-size: 13px;
+  margin-top: 1cqw;
+  max-width: 17cqw;
+  font-size: max(12px, 0.8cqw);
   color: rgba(241, 233, 207, 0.5);
 }
-.feature .shot {
-  height: 100%;
-  padding-top: 40px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  min-height: 0;
-}
-.feature .shot img {
-  height: 100%;
-  width: 100%;
-  object-fit: contain;
-  object-position: bottom center;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%), linear-gradient(to right, transparent 0, #000 12%, #000 88%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to bottom, transparent 0, #000 14%), linear-gradient(to right, transparent 0, #000 12%, #000 88%, transparent 100%);
-  mask-composite: intersect;
-}
-
-/* Background of each panel continues the gradient in Attila's images. */
-.f1 { background: linear-gradient(to bottom, #140a08 0%, #1c0c0a 45%, #9a8c9e 100%); }
-.f2 { background: linear-gradient(to bottom, #0b0b0b 0%, #110f14 50%, #bab2bf 100%); }
-.f3 { background: linear-gradient(to bottom, #10070a 0%, #170a0f 50%, #857696 100%); }
-.f4 { background: linear-gradient(to bottom, #0a0b0e 0%, #12121c 50%, #dad8e3 100%); }
 
 /* ---------- Closing panel ---------- */
 
@@ -237,23 +254,55 @@ footer a:hover { color: var(--cream); }
 .page .meta { font-size: 14px; color: rgba(241, 233, 207, 0.5); margin-top: 8px; }
 .page footer { padding-top: 56px; justify-content: flex-start; }
 
-/* ---------- Phones ---------- */
+/* ---------- Phones, tablets and other tall screens ----------
+   The 16:9 artboard doesn't fit, so the copy sits on top and the phone
+   fills the rest of the panel, over the same background. */
 
-@media (max-width: 820px) {
+@media (max-width: 820px), (max-aspect-ratio: 3/2) {
   .panel { border-radius: 22px 22px 0 0; }
-  .feature .inner {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
-    align-items: start;
-    padding: 0;
+  .stage {
+    position: relative;
+    left: auto; top: auto;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    transform: none;
+    display: flex;
+    flex-direction: column;
+    container-type: normal;
   }
-  .feature .copy { padding: 64px 24px 0; }
-  .feature h2 { font-size: clamp(40px, 11.5vw, 60px); }
-  .feature p { margin-top: 14px; font-size: 16px; }
-  .feature small { margin-top: 10px; }
-  .eyebrow { margin-bottom: 14px; }
-  .feature .shot { padding-top: 8px; }
-  .feature .shot img { width: 100%; height: 100%; }
+  .copy, .copy.left, .copy.right, .copy.center {
+    position: static;
+    width: auto;
+    padding: 64px 24px 0;
+    transform: none;
+    text-align: left;
+    translate: 0 calc((1 - var(--in, 1)) * 24px);
+  }
+  .copy.center { text-align: center; }
+  .copy.right p, .copy.right small { margin-left: 0; }
+  .feature h2 { font-size: clamp(40px, 11.5vw, 72px); }
+  .feature p, .copy.center p { margin-top: 14px; max-width: 520px; font-size: 16px; line-height: 1.35; }
+  .feature small { margin-top: 10px; max-width: 520px; font-size: 13px; }
+  .stage .phone {
+    position: static;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    padding: 16px 16px 0;
+    object-fit: contain;
+    object-position: bottom center;
+  }
+  .stage .phone.move { translate: 0 calc((1 - var(--in, 1)) * 18%); }
+  /* The mobile crops of phones 2 and 4 cut their floor shadow; fade the cut. */
+  .f2 .stage .phone, .f4 .stage .phone {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+  }
+  /* Panel 3's background is white at the top: phone first, copy on the dark bottom. */
+  .f3 .stage { flex-direction: column-reverse; }
+  .f3 .copy { padding: 0 24px 56px; }
+  .f3 .stage .phone { padding: 40px 16px 8px; object-position: center; }
 }
 @media (max-width: 820px) and (max-height: 700px) {
   .feature p { display: none; }
@@ -261,6 +310,7 @@ footer a:hover { color: var(--cream); }
 
 @media (prefers-reduced-motion: reduce) {
   .panel > .inner { transform: none; filter: none; }
+  .stage .phone.move, .copy { translate: none; rotate: none; animation: none; opacity: 1; }
   .disc { animation: none; }
   .cta { transition: none; }
 }
